@@ -90,6 +90,35 @@
   .stat-card.stat-flash{border-color:var(--red); box-shadow:0 0 0 1px var(--red), 0 0 22px rgba(232,33,58,0.28);}
 
   /* ============================================================
+     NOTIFICATION "EN DIRECT" (auto-détectée)
+  ============================================================ */
+  #live-notify-banner{
+    display:none; position:relative; z-index:31; align-items:center; justify-content:center;
+    gap:16px; flex-wrap:wrap; padding:12px clamp(30px,6vw,48px);
+    background:linear-gradient(90deg, var(--red), #ff5a3c, var(--red)); background-size:220% 100%;
+    animation:live-sweep 3.5s linear infinite; text-align:center;
+  }
+  #live-notify-banner.twitch-live{background:linear-gradient(90deg, var(--twitch), #b06bff, var(--twitch)); background-size:220% 100%;}
+  @keyframes live-sweep{ 0%{background-position:0% 0;} 100%{background-position:220% 0;} }
+  .live-tag{display:inline-flex; align-items:center; gap:7px; background:rgba(0,0,0,0.28); color:#fff; padding:5px 12px; border-radius:999px; font-weight:900; font-size:11.5px; letter-spacing:0.07em; text-transform:uppercase; flex:0 0 auto;}
+  .live-tag .pulse-dot{width:8px; height:8px; border-radius:50%; background:#fff; animation:live-pulse 1.2s ease-in-out infinite;}
+  @keyframes live-pulse{ 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:0.35; transform:scale(0.65);} }
+  .live-msg{
+    font-weight:800; font-size:14.5px; background:linear-gradient(90deg,#fff,#ffe9a8,#fff); background-size:220% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent; animation:live-text-shimmer 2.6s linear infinite;
+  }
+  @keyframes live-text-shimmer{ 0%{background-position:220% 0;} 100%{background-position:0 0;} }
+  #live-cta-wrap{display:inline-flex; gap:10px; flex-wrap:wrap;}
+  .live-cta{background:#fff; color:#000; text-decoration:none; font-weight:800; font-size:12.5px; padding:6px 16px; border-radius:999px; display:inline-block;}
+  .live-close{position:absolute; right:14px; top:50%; transform:translateY(-50%); background:none; border:none; color:#fff; opacity:0.85; font-size:17px; cursor:pointer; padding:4px;}
+  .live-close:hover{opacity:1;}
+  @media (prefers-reduced-motion:reduce){
+    #live-notify-banner{animation:none; background-position:0 0;}
+    .live-msg{animation:none; background:none; -webkit-text-fill-color:#fff; color:#fff;}
+    .live-tag .pulse-dot{animation:none;}
+  }
+
+  /* ============================================================
      BANNIÈRE
   ============================================================ */
   .site-banner{
@@ -234,14 +263,17 @@
   .latest-desc{color:var(--text-dim); font-size:13.5px; line-height:1.6; margin-bottom:22px; max-height:130px; overflow:auto; white-space:pre-line;}
 
   /* ---------- Twitch ---------- */
-  .twitch-wrap{display:grid; grid-template-columns:1fr 300px; gap:20px;}
+  .twitch-header{display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:22px;}
+  .twitch-header h3{font-size:18px; margin-bottom:8px;}
+  .twitch-header p{color:var(--text-dim); font-size:13.5px; max-width:60ch; margin:0;}
+  .twitch-wrap{display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:stretch;}
   @media (max-width:860px){ .twitch-wrap{grid-template-columns:1fr;} }
   #twitch-embed{aspect-ratio:16/9; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
   #twitch-embed iframe{width:100% !important; height:100% !important;}
   .twitch-fallback{height:100%; min-height:260px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:14px; padding:30px; font-size:13.5px; color:var(--text-dim);}
-  .twitch-side{border:1px solid var(--border); border-radius:var(--radius); padding:22px; background:var(--surface);}
-  .twitch-side h3{font-size:18px; margin-bottom:8px;}
-  .twitch-side p{color:var(--text-dim); font-size:13.5px; margin-bottom:20px;}
+  .twitch-chat-wrap{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; min-height:420px;}
+  .twitch-chat-wrap iframe{width:100%; height:100%; min-height:420px; border:0; display:block;}
+  @media (max-width:860px){ .twitch-chat-wrap, .twitch-chat-wrap iframe{height:420px;} }
 
   /* ============================================================
      DISCORD
@@ -291,6 +323,13 @@
 </style>
 </head>
 <body>
+
+<div id="live-notify-banner">
+  <button class="live-close" id="live-notify-close" aria-label="Fermer">×</button>
+  <span class="live-tag"><span class="pulse-dot"></span>En direct</span>
+  <span class="live-msg" id="live-msg-text">Firyx est en direct !</span>
+  <span id="live-cta-wrap"></span>
+</div>
 
 <div class="intro-splash" id="intro-splash">
   <div class="intro-panel intro-left"></div>
@@ -414,14 +453,19 @@
 
   <!-- TWITCH PANEL -->
   <div class="tab-panel" id="panel-twitch">
+    <div class="twitch-header">
+      <div>
+        <h3>firyx_yt</h3>
+        <p>Le lecteur affiche automatiquement le live quand la chaîne est en direct, ou l'écran hors-ligne sinon. Le chat à droite est le vrai chat Twitch — tu peux y écrire en te connectant avec ton compte.</p>
+      </div>
+      <a class="btn-twitch" href="https://www.twitch.tv/firyx_yt" target="_blank" rel="noopener">Suivre sur Twitch</a>
+    </div>
     <div class="twitch-wrap" id="twitch">
       <div id="twitch-embed">
         <div class="twitch-fallback">Chargement du lecteur Twitch…</div>
       </div>
-      <div class="twitch-side">
-        <h3>firyx_yt</h3>
-        <p>Le lecteur ci-contre affiche automatiquement le live quand la chaîne est en direct, ou l'écran hors-ligne sinon.</p>
-        <a class="btn-twitch" href="https://www.twitch.tv/firyx_yt" target="_blank" rel="noopener">Suivre sur Twitch</a>
+      <div class="twitch-chat-wrap" id="twitch-chat-wrap">
+        <div class="twitch-fallback">Chargement du chat…</div>
       </div>
     </div>
   </div>
@@ -504,13 +548,87 @@
 const YT_API_KEY = "AIzaSyAjL9uhO-hnSlUc1LGKyq6aYaL7KxvwDDM";
 const YT_CHANNEL_ID = "UCueOIVm2MLlDQWwkBN0YrCA";    // @FiryxYT
 const TWITCH_CHANNEL = "firyx_yt";
+const TWITCH_CLIENT_ID = "";       // optionnel — voir explication au-dessus de checkTwitchLive()
+const TWITCH_CLIENT_SECRET = "";   // optionnel — voir explication au-dessus de checkTwitchLive()
 const DISCORD_INVITE_CODE = "6Xp6rH5H8z";
 const ADMIN_PASSWORD = "332";
 const BANNER_CONFIG = { active:false, title:"", subtitle:"", buttonText:"", buttonLink:"" };
 const GOAL_CONFIG = { target: 1000 }; // 1000 = seuil de monétisation YouTube, à adapter librement
 
+/* ---------- Détection "en direct" (YouTube + Twitch) ---------- */
+const liveState = { youtube:false, twitch:false };
+let wasLiveBefore = false;
+let latestVideoLiveLink = "https://www.youtube.com/@FiryxYT/live";
+function updateLiveBanner(){
+  const banner = document.getElementById("live-notify-banner");
+  const anyLive = liveState.youtube || liveState.twitch;
+  if(!anyLive){
+    banner.style.display = "none";
+    wasLiveBefore = false;
+    return;
+  }
+  if(!wasLiveBefore) sessionStorage.removeItem("firyx_live_dismissed");
+  wasLiveBefore = true;
+  if(sessionStorage.getItem("firyx_live_dismissed") === "1"){
+    banner.style.display = "none";
+    return;
+  }
+  banner.classList.toggle("twitch-live", liveState.twitch && !liveState.youtube);
+  const msg = document.getElementById("live-msg-text");
+  const cta = document.getElementById("live-cta-wrap");
+  if(liveState.youtube && liveState.twitch){
+    msg.textContent = "Firyx est en direct sur YouTube et Twitch !";
+    cta.innerHTML =
+      '<a class="live-cta" href="'+latestVideoLiveLink+'" target="_blank" rel="noopener">YouTube</a>' +
+      '<a class="live-cta" href="https://www.twitch.tv/'+TWITCH_CHANNEL+'" target="_blank" rel="noopener">Twitch</a>';
+  }else if(liveState.youtube){
+    msg.textContent = "Firyx est en direct sur YouTube !";
+    cta.innerHTML = '<a class="live-cta" href="'+latestVideoLiveLink+'" target="_blank" rel="noopener">Regarder</a>';
+  }else{
+    msg.textContent = "Firyx est en direct sur Twitch !";
+    cta.innerHTML = '<a class="live-cta" href="https://www.twitch.tv/'+TWITCH_CHANNEL+'" target="_blank" rel="noopener">Regarder</a>';
+  }
+  banner.style.display = "flex";
+}
+document.getElementById("live-notify-close").addEventListener("click", function(){
+  sessionStorage.setItem("firyx_live_dismissed", "1");
+  document.getElementById("live-notify-banner").style.display = "none";
+});
+
+/* Twitch : la détection "en direct" nécessite un accès à l'API Helix, qui exige
+   des identifiants d'application (gratuits) — la clé YouTube seule ne suffit pas
+   pour Twitch. Pour l'activer :
+   1. Va sur dev.twitch.tv/console/apps → "Enregistrer votre application"
+   2. Nom libre, URL de redirection : http://localhost, catégorie : "Website Integration"
+   3. Récupère le Client ID, puis génère un Client Secret
+   4. Colle les deux ci-dessus dans TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET
+   Sans ça, la bannière fonctionne quand même pour YouTube (gratuit, déjà actif). */
+let twitchAppToken = null;
+let twitchTokenExpiry = 0;
+async function checkTwitchLive(){
+  if(!TWITCH_CLIENT_ID || !TWITCH_CLIENT_SECRET) return;
+  try{
+    if(!twitchAppToken || Date.now() > twitchTokenExpiry){
+      const tokenRes = await fetch("https://id.twitch.tv/oauth2/token?client_id="+TWITCH_CLIENT_ID+"&client_secret="+TWITCH_CLIENT_SECRET+"&grant_type=client_credentials", { method:"POST" });
+      const tokenData = await tokenRes.json();
+      if(!tokenData.access_token) throw new Error("jeton Twitch introuvable");
+      twitchAppToken = tokenData.access_token;
+      twitchTokenExpiry = Date.now() + (tokenData.expires_in*1000) - 60000;
+    }
+    const res = await fetch("https://api.twitch.tv/helix/streams?user_login="+TWITCH_CHANNEL, {
+      headers: { "Client-Id": TWITCH_CLIENT_ID, "Authorization": "Bearer "+twitchAppToken }
+    });
+    const data = await res.json();
+    liveState.twitch = !!(data.data && data.data.length);
+    updateLiveBanner();
+  }catch(err){
+    console.error("Erreur détection live Twitch:", err);
+  }
+}
+
 let nextVideosPageToken = null;
 let uploadsPlaylistId = null;
+let lastLatestVideoId = null;
 
 /* ---------- Intro d'ouverture ---------- */
 (function runIntro(){
@@ -892,8 +1010,15 @@ async function fetchLatestVideoDetail(){
     if(vData.error) throw new Error(vData.error.message);
     const v = vData.items[0];
 
-    document.getElementById("latest-player").innerHTML =
-      '<iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+vid+'" title="'+v.snippet.title.replace(/"/g,"&quot;")+'" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+    liveState.youtube = (v.snippet.liveBroadcastContent === "live");
+    if(liveState.youtube) latestVideoLiveLink = "https://www.youtube.com/watch?v=" + vid;
+    updateLiveBanner();
+
+    if(vid !== lastLatestVideoId){
+      lastLatestVideoId = vid;
+      document.getElementById("latest-player").innerHTML =
+        '<iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+vid+'" title="'+v.snippet.title.replace(/"/g,"&quot;")+'" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+    }
     document.getElementById("latest-title").textContent = v.snippet.title;
     document.getElementById("latest-date").textContent =
       "Publiée le " + new Date(v.snippet.publishedAt).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
@@ -909,19 +1034,21 @@ async function fetchLatestVideoDetail(){
   }
 }
 
-/* ---------- Twitch embed ---------- */
+/* ---------- Twitch embed (lecteur + chat) ---------- */
 let twitchLoaded = false;
 function initTwitch(){
   if(twitchLoaded) return;
   twitchLoaded = true;
   const host = window.location.hostname;
   if(!host){
-    document.getElementById("twitch-embed").innerHTML =
-      '<div class="twitch-fallback">Le lecteur intégré Twitch ne fonctionne que sur un site en ligne (pas en fichier local).<br><br>' +
+    const msg = '<div class="twitch-fallback">Le lecteur et le chat Twitch ne fonctionnent que sur un site en ligne (pas en fichier local).<br><br>' +
       '<a class="btn-twitch" href="https://www.twitch.tv/'+TWITCH_CHANNEL+'" target="_blank" rel="noopener">Ouvrir sur Twitch</a></div>';
+    document.getElementById("twitch-embed").innerHTML = msg;
+    document.getElementById("twitch-chat-wrap").innerHTML = msg;
     return;
   }
   const parents = host.indexOf("www.") === 0 ? [host, host.slice(4)] : [host, "www."+host];
+
   const script = document.createElement("script");
   script.src = "https://embed.twitch.tv/embed/v1.js";
   script.onload = function(){
@@ -932,6 +1059,10 @@ function initTwitch(){
     }catch(e){ console.error("Erreur intégration Twitch:", e); }
   };
   document.body.appendChild(script);
+
+  const chatSrc = "https://www.twitch.tv/embed/"+TWITCH_CHANNEL+"/chat?parent="+parents.join("&parent=")+"&darkpopout";
+  document.getElementById("twitch-chat-wrap").innerHTML =
+    '<iframe src="'+chatSrc+'" title="Chat Twitch"></iframe>';
 }
 
 /* ---------- Discord ---------- */
@@ -971,7 +1102,7 @@ function renderBanner(){
   }
   html += '<button class="b-close" aria-label="Fermer">×</button>';
   bar.innerHTML = html;
-  document.body.insertBefore(bar, document.body.firstChild);
+  document.body.insertBefore(bar, document.getElementById("live-notify-banner").nextSibling);
   bar.querySelector(".b-close").addEventListener("click", function(){
     sessionStorage.setItem(key, "1"); bar.remove();
   });
@@ -1091,6 +1222,9 @@ fetchLatestVideos();
 fetchLatestVideoDetail();
 loadDiscord();
 setInterval(fetchChannelStats, 30000);
+setInterval(fetchLatestVideoDetail, 60000);
+checkTwitchLive();
+setInterval(checkTwitchLive, 90000);
 </script>
 </body>
 </html>
