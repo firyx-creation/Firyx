@@ -1,0 +1,8 @@
+{
+  "banner": { "active": false, "title": "", "subtitle": "", "buttonText": "", "buttonLink": "" },
+  "goal": 1000,
+  "tagline": "Vidéos, lives et communauté — tout ce qui se passe sur la chaîne, au même endroit.",
+  "accentColor": "#e8213a",
+  "showGoal": true,
+  "showDiscord": true
+}
