@@ -84,7 +84,7 @@
   .banner:hover::before{opacity:1;}
 
   /* ============================================================
-     FLASH DE MISE À JOUR SUR LES STATS
+     FLASH DE MISE À JOUER SUR LES STATS
   ============================================================ */
   .stat-card{transition:border-color 0.5s ease, box-shadow 0.5s ease;}
   .stat-card.stat-flash{border-color:var(--red); box-shadow:0 0 0 1px var(--red), 0 0 22px rgba(232,33,58,0.28);}
@@ -313,7 +313,13 @@
   .admin-modal .hint{font-size:12px; color:var(--text-dim); margin-bottom:16px; line-height:1.6;}
   .admin-modal label{display:block; font-size:12px; color:var(--text-dim); margin:12px 0 6px;}
   .admin-modal input[type=text],.admin-modal input[type=url],.admin-modal input[type=password],.admin-modal input[type=number]{width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:10px 12px; border-radius:8px; font-family:var(--ff); font-size:13.5px;}
-  .admin-modal input:focus{outline:none; border-color:var(--red);}
+  .admin-modal select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-family: var(--ff); font-size: 13.5px;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aaaaaa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 14px; cursor: pointer;
+  }
+  .admin-modal input:focus, .admin-modal select:focus{outline:none; border-color:var(--red);}
   .admin-modal .row{display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;}
   .admin-modal .msg{font-size:12px; margin-top:10px; min-height:14px; color:var(--text-dim);}
   .admin-modal .msg.error{color:var(--red);}
@@ -327,14 +333,72 @@
   /* ============================================================
      CONFETTIS
   ============================================================ */
-  .confetti-piece{position:fixed; top:-20px; pointer-events:none; z-index:70;}
+  .confetti-piece{position:fixed; top:-20px; pointer-events:none; z-index:999999;}
   @keyframes confetti-fall{
     0%{ transform:translate(0,0) rotate(0deg); opacity:1; }
     100%{ transform:translate(var(--drift-x,0), 105vh) rotate(var(--spin,360deg)); opacity:0; }
   }
+
+  /* ============================================================
+     MODE OBS OVERLAY (ACTIVÉ VIA L'URL ?overlay=true)
+  ============================================================ */
+  body.obs-mode {
+    background: transparent !important;
+    overflow: hidden;
+  }
+  body.obs-mode .intro-splash,
+  body.obs-mode .topbar,
+  body.obs-mode .channel-header,
+  body.obs-mode .goal-section,
+  body.obs-mode .tabs-section,
+  body.obs-mode .discord-section,
+  body.obs-mode .site-footer,
+  body.obs-mode .admin-fab,
+  body.obs-mode #site-banner,
+  body.obs-mode #live-notify-banner {
+    display: none !important;
+  }
+  #obs-widget-container {
+    display: none;
+  }
+  body.obs-mode #obs-widget-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: transparent !important;
+    pointer-events: none;
+  }
+  body.obs-mode .goal-card,
+  body.obs-mode .stat-card,
+  body.obs-mode .stat-cards,
+  body.obs-mode .latest-wrap {
+    background: rgba(15, 15, 15, 0.9);
+    border: 2px solid var(--border);
+    box-shadow: 0 0 30px rgba(0,0,0,0.85);
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.95);
+    margin: 0 !important;
+    pointer-events: auto;
+  }
+  body.obs-mode .goal-card {
+    width: min(550px, 95vw);
+  }
+  body.obs-mode .stat-cards {
+    width: min(900px, 95vw);
+  }
+  body.obs-mode .latest-wrap {
+    width: min(600px, 95vw);
+    padding: 24px;
+  }
 </style>
 </head>
 <body>
+
+<div id="obs-widget-container"></div>
 
 <div id="live-notify-banner">
   <button class="live-close" id="live-notify-close" aria-label="Fermer">×</button>
@@ -575,6 +639,32 @@
         <label for="show-discord-toggle" style="margin:0; text-transform:none; letter-spacing:0;">Afficher le bloc "Rejoindre le Discord"</label>
       </div>
 
+      <div class="admin-divider"></div>
+      <!-- NOUVEAU GÉNÉRATEUR OVERLAY OBS -->
+      <h4>Générateur d'Overlay OBS</h4>
+      <p class="hint">Copie ce lien et intègre-le en tant que <b>Source Navigateur (Browser Source)</b> dans OBS Studio. Le fond sera entièrement transparent.</p>
+      
+      <label for="obs-type-select">Type de widget</label>
+      <select id="obs-type-select">
+        <option value="subs">Compteur d'abonnés simple</option>
+        <option value="goal">Jauge d'objectif abonnés</option>
+        <option value="stats">Toutes les statistiques globales</option>
+        <option value="latest">Statistiques de la dernière vidéo</option>
+      </select>
+
+      <label for="obs-confetti-input">Durée de la pluie de confettis (en secondes)</label>
+      <input type="number" id="obs-confetti-input" min="0" max="300" value="60" placeholder="Ex : 60">
+
+      <label for="obs-scale-input">Échelle de taille (zoom)</label>
+      <input type="number" id="obs-scale-input" min="0.5" max="3" step="0.1" value="1.0" placeholder="Ex : 1.0">
+
+      <label for="obs-url-output">Lien à copier dans OBS</label>
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <input type="text" id="obs-url-output" readonly style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text-dim); font-size:12px;">
+        <button class="btn-subscribe btn-small" id="obs-copy-btn" type="button" style="white-space:nowrap; padding: 0 16px;">Copier le lien</button>
+      </div>
+      <p class="msg" id="obs-copy-msg" style="min-height:auto; margin-top:8px; font-weight:700;"></p>
+
       <div class="row">
         <button class="btn-subscribe" id="admin-save">Enregistrer un aperçu</button>
         <button class="btn-outline" id="admin-remove">Supprimer la bannière</button>
@@ -606,15 +696,15 @@
 const YT_API_KEY = "AIzaSyAjL9uhO-hnSlUc1LGKyq6aYaL7KxvwDDM";
 const YT_CHANNEL_ID = "UCueOIVm2MLlDQWwkBN0YrCA";    // @FiryxYT
 const TWITCH_CHANNEL = "firyx_yt";
-const TWITCH_CLIENT_ID = "";       // optionnel — voir explication au-dessus de checkTwitchLive()
-const TWITCH_CLIENT_SECRET = "";   // optionnel — voir explication au-dessus de checkTwitchLive()
+const TWITCH_CLIENT_ID = "";       // optionnel
+const TWITCH_CLIENT_SECRET = "";   // optionnel
 const DISCORD_INVITE_CODE = "6Xp6rH5H8z";
 const ADMIN_PASSWORD = "332";
 
 /* Valeurs par défaut si config.json n'existe pas encore dans le dépôt. */
 const DEFAULT_SETTINGS = {
   banner: { active:false, title:"", subtitle:"", buttonText:"", buttonLink:"" },
-  goal: 1000, // 1000 = seuil de monétisation YouTube, à adapter librement
+  goal: 1000,
   tagline: "Vidéos, lives et communauté — tout ce qui se passe sur la chaîne, au même endroit.",
   accentColor: "#e8213a",
   showGoal: true,
@@ -622,29 +712,111 @@ const DEFAULT_SETTINGS = {
 };
 
 /* ============================================================
-   RÉGLAGES PARTAGÉS (config.json, publié depuis le panneau admin)
-   -----------------------------------------------------------
-   Le site charge ./config.json au démarrage (un simple fichier JSON
-   à la racine du dépôt). C'est CE fichier que voient TOUS les
-   visiteurs — contrairement à localStorage qui ne concerne que ton
-   propre navigateur. Le panneau admin (⚙, mdp 332) peut publier ce
-   fichier directement sur GitHub via l'API GitHub (bouton "Publier
-   pour tout le monde"), à condition de lui donner un token d'accès.
-   Tant qu'aucun config.json n'existe, le site utilise DEFAULT_SETTINGS
-   ci-dessus.
+   GESTION DE L'OVERLAY OBS & DES CONFETTIS EN CONTINU
 ============================================================ */
-let remoteSettings = null; // contenu de config.json, une fois chargé
+let confettiInterval = null;
+let hasTriggeredObsConfetti = false;
+
+function startContinuousConfetti(durationSeconds) {
+  if (confettiInterval) clearInterval(confettiInterval);
+  const endTime = Date.now() + (durationSeconds * 1000);
+  confettiInterval = setInterval(() => {
+    if (Date.now() > endTime) {
+      clearInterval(confettiInterval);
+      confettiInterval = null;
+      return;
+    }
+    spawnConfetti(6); // Génère 6 confettis toutes les 150ms
+  }, 150);
+}
+
+function checkObsMode() {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("overlay") !== "true") return;
+
+  document.body.classList.add("obs-mode");
+
+  const type = urlParams.get("type") || "subs";
+  const scale = parseFloat(urlParams.get("scale") || "1.0");
+  const container = document.getElementById("obs-widget-container");
+
+  if (container) {
+    container.style.transform = "scale(" + scale + ")";
+    container.style.transformOrigin = "center center";
+  }
+
+  // Désactivation des éléments bloquants ou perturbateurs pour OBS
+  const splash = document.getElementById("intro-splash");
+  if (splash) splash.remove();
+  document.documentElement.style.overflow = "hidden";
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const moveWidget = () => {
+      const targetContainer = document.getElementById("obs-widget-container");
+      if (!targetContainer) return;
+
+      if (type === "subs") {
+        const firstCard = document.querySelector("#stats .stat-card");
+        if (firstCard) {
+          firstCard.style.width = "320px";
+          firstCard.style.textAlign = "center";
+          const valEl = firstCard.querySelector(".value");
+          if (valEl) {
+            valEl.style.fontSize = "46px";
+            valEl.style.color = "var(--red)";
+          }
+          targetContainer.appendChild(firstCard);
+        }
+      } else if (type === "goal") {
+        const goalCard = document.getElementById("goal-card");
+        if (goalCard) {
+          targetContainer.appendChild(goalCard);
+        }
+      } else if (type === "stats") {
+        const statsSection = document.getElementById("stats");
+        if (statsSection) {
+          targetContainer.appendChild(statsSection);
+        }
+      } else if (type === "latest") {
+        const latestSection = document.getElementById("latest");
+        if (latestSection) {
+          const player = document.getElementById("latest-player");
+          if (player) player.style.display = "none";
+          const wrap = document.querySelector(".latest-wrap");
+          if (wrap) wrap.style.gridTemplateColumns = "1fr";
+          targetContainer.appendChild(latestSection);
+        }
+      }
+    };
+    setTimeout(moveWidget, 500);
+  });
+}
+
+function updateGeneratedObsUrl() {
+  const base = window.location.origin + window.location.pathname;
+  const type = document.getElementById("obs-type-select").value;
+  const confetti = document.getElementById("obs-confetti-input").value || "60";
+  const scale = document.getElementById("obs-scale-input").value || "1.0";
+  const url = base + "?overlay=true&type=" + type + "&confetti_time=" + confetti + "&scale=" + scale;
+  document.getElementById("obs-url-output").value = url;
+}
+
+// Lancement de la vérification du mode OBS en amont du rendu standard
+checkObsMode();
+
+/* ============================================================
+   RÉGLAGES PARTAGÉS (config.json)
+============================================================ */
+let remoteSettings = null;
 async function loadRemoteConfig(){
   try{
     const res = await fetch("./config.json", { cache:"no-store" });
     if(res.ok){ remoteSettings = await res.json(); }
-  }catch(e){ /* pas de config.json publié pour l'instant — on garde les valeurs par défaut */ }
+  }catch(e){}
   return getSettings();
 }
 function getSettings(){
   const base = Object.assign({}, DEFAULT_SETTINGS, remoteSettings || {});
-  // aperçu local : ce que l'admin a enregistré dans CE navigateur prévaut sur le fichier publié,
-  // pour prévisualiser avant de cliquer "Publier pour tout le monde".
   try{
     const local = localStorage.getItem("firyx_local_settings");
     if(local) return Object.assign({}, base, JSON.parse(local));
@@ -656,18 +828,25 @@ function applySettings(){
   document.documentElement.style.setProperty("--red", s.accentColor || DEFAULT_SETTINGS.accentColor);
   const tagEl = document.querySelector(".tagline");
   if(tagEl && s.tagline) tagEl.textContent = s.tagline;
-  document.querySelector(".goal-section").style.display = s.showGoal === false ? "none" : "";
-  document.querySelector(".discord-section").style.display = s.showDiscord === false ? "none" : "";
+  
+  const goalSec = document.querySelector(".goal-section");
+  if(goalSec) goalSec.style.display = s.showGoal === false ? "none" : "";
+  
+  const discSec = document.querySelector(".discord-section");
+  if(discSec) discSec.style.display = s.showDiscord === false ? "none" : "";
+  
   renderBanner();
-  document.getElementById("goal-target").textContent = formatNumber(getGoalTarget());
+  const targetEl = document.getElementById("goal-target");
+  if(targetEl) targetEl.textContent = formatNumber(getGoalTarget());
 }
 
-/* ---------- Détection "en direct" (YouTube + Twitch) ---------- */
+/* ---------- Détection "en direct" ---------- */
 const liveState = { youtube:false, twitch:false };
 let wasLiveBefore = false;
 let latestVideoLiveLink = "https://www.youtube.com/@FiryxYT/live";
 function updateLiveBanner(){
   const banner = document.getElementById("live-notify-banner");
+  if (!banner) return;
   const anyLive = liveState.youtube || liveState.twitch;
   if(!anyLive){
     banner.style.display = "none";
@@ -697,19 +876,14 @@ function updateLiveBanner(){
   }
   banner.style.display = "flex";
 }
-document.getElementById("live-notify-close").addEventListener("click", function(){
-  sessionStorage.setItem("firyx_live_dismissed", "1");
-  document.getElementById("live-notify-banner").style.display = "none";
-});
+const liveCloseBtn = document.getElementById("live-notify-close");
+if (liveCloseBtn) {
+  liveCloseBtn.addEventListener("click", function(){
+    sessionStorage.setItem("firyx_live_dismissed", "1");
+    document.getElementById("live-notify-banner").style.display = "none";
+  });
+}
 
-/* Twitch : la détection "en direct" nécessite un accès à l'API Helix, qui exige
-   des identifiants d'application (gratuits) — la clé YouTube seule ne suffit pas
-   pour Twitch. Pour l'activer :
-   1. Va sur dev.twitch.tv/console/apps → "Enregistrer votre application"
-   2. Nom libre, URL de redirection : http://localhost, catégorie : "Website Integration"
-   3. Récupère le Client ID, puis génère un Client Secret
-   4. Colle les deux ci-dessus dans TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET
-   Sans ça, la bannière fonctionne quand même pour YouTube (gratuit, déjà actif). */
 let twitchAppToken = null;
 let twitchTokenExpiry = 0;
 async function checkTwitchLive(){
@@ -738,6 +912,9 @@ let uploadsPlaylistId = null;
 
 /* ---------- Intro d'ouverture ---------- */
 (function runIntro(){
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("overlay") === "true") return; // Ignorer l'intro en mode OBS
+  
   const splash = document.getElementById("intro-splash");
   if(!splash) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -784,6 +961,7 @@ let uploadsPlaylistId = null;
 const tabBtns = document.querySelectorAll(".tab-btn");
 const indicator = document.getElementById("tab-indicator");
 function setIndicator(btn){
+  if (!indicator || !btn) return;
   indicator.style.width = btn.offsetWidth + "px";
   indicator.style.transform = "translateX(" + btn.offsetLeft + "px)";
   indicator.style.background = (btn.dataset.tab === "twitch") ? "var(--twitch)" : "var(--red)";
@@ -794,15 +972,22 @@ function activateTab(name){
   tabBtns.forEach(b=>b.classList.remove("active"));
   btn.classList.add("active");
   document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
-  document.getElementById("panel-"+name).classList.add("active");
+  const panel = document.getElementById("panel-"+name);
+  if (panel) panel.classList.add("active");
   setIndicator(btn);
   if(name === "twitch") initTwitch();
 }
 tabBtns.forEach(btn=> btn.addEventListener("click", ()=> activateTab(btn.dataset.tab)));
-window.addEventListener("load", ()=> setIndicator(document.querySelector(".tab-btn.active")));
-window.addEventListener("resize", ()=> setIndicator(document.querySelector(".tab-btn.active")));
+window.addEventListener("load", ()=> {
+  const activeBtn = document.querySelector(".tab-btn.active");
+  if (activeBtn) setIndicator(activeBtn);
+});
+window.addEventListener("resize", ()=> {
+  const activeBtn = document.querySelector(".tab-btn.active");
+  if (activeBtn) setIndicator(activeBtn);
+});
 
-/* ---------- Nav links: switch tab first, then scroll ---------- */
+/* ---------- Nav links ---------- */
 const NAV_TARGET_TAB = { "#stats":"youtube", "#videos":"youtube", "#latest":"latest", "#twitch":"twitch" };
 document.querySelectorAll(".topnav a").forEach(link=>{
   const href = link.getAttribute("href");
@@ -818,7 +1003,7 @@ document.querySelectorAll(".topnav a").forEach(link=>{
   });
 });
 
-/* ---------- Number formatting + smooth rolling update ---------- */
+/* ---------- Formatage des nombres ---------- */
 function formatNumber(n){ return n.toLocaleString("fr-FR"); }
 function rollNumber(el, from, to, duration){
   duration = duration || 900;
@@ -863,29 +1048,53 @@ function getGoalTarget(){
 }
 function updateGoal(subs){
   const target = getGoalTarget();
-  document.getElementById("goal-target").textContent = formatNumber(target);
+  const targetEl = document.getElementById("goal-target");
+  if (targetEl) targetEl.textContent = formatNumber(target);
+  
+  const currentEl = document.getElementById("goal-current");
+  const captionEl = document.getElementById("goal-caption");
+  
   if(typeof subs !== "number"){
-    document.getElementById("goal-current").textContent = "—";
-    document.getElementById("goal-caption").textContent = "En attente des statistiques…";
+    if (currentEl) currentEl.textContent = "—";
+    if (captionEl) captionEl.textContent = "En attente des statistiques…";
     return;
   }
+  
   animateStat("goal-current", subs, 1300);
   const pct = Math.min(100, (subs / target) * 100);
-  document.getElementById("progress-fill").style.width = pct.toFixed(1) + "%";
+  const fillEl = document.getElementById("progress-fill");
+  if (fillEl) fillEl.style.width = pct.toFixed(1) + "%";
+  
   const reached = subs >= target;
-  document.getElementById("goal-caption").textContent = reached
-    ? "Objectif atteint 🎉"
-    : pct.toFixed(1) + "% de l'objectif · encore " + formatNumber(target - subs) + " abonné(s)";
+  if (captionEl) {
+    captionEl.textContent = reached
+      ? "Objectif atteint 🎉"
+      : pct.toFixed(1) + "% de l'objectif · encore " + formatNumber(target - subs) + " abonné(s)";
+  }
+  
   const card = document.getElementById("goal-card");
-  if(reached){
-    card.classList.add("goal-complete");
-    const firedKey = "firyx_goal_confetti_" + target;
-    if(!sessionStorage.getItem(firedKey)){
-      sessionStorage.setItem(firedKey, "1");
-      celebrateGoal(subs);
+  if(card) {
+    if(reached){
+      card.classList.add("goal-complete");
+      const urlParams = new URLSearchParams(window.location.search);
+      const isOverlay = urlParams.get("overlay") === "true";
+
+      if (isOverlay) {
+        if (!hasTriggeredObsConfetti) {
+          hasTriggeredObsConfetti = true;
+          const confSeconds = parseInt(urlParams.get("confetti_time") || "60", 10);
+          startContinuousConfetti(confSeconds);
+        }
+      } else {
+        const firedKey = "firyx_goal_confetti_" + target;
+        if(!sessionStorage.getItem(firedKey)){
+          sessionStorage.setItem(firedKey, "1");
+          celebrateGoal(subs);
+        }
+      }
+    }else{
+      card.classList.remove("goal-complete");
     }
-  }else{
-    card.classList.remove("goal-complete");
   }
 }
 
@@ -915,9 +1124,11 @@ function spawnConfetti(count){
 }
 function celebrateGoal(subs){
   spawnConfetti(160);
-  document.getElementById("goal-current").dataset.val = "0";
+  const currentEl = document.getElementById("goal-current");
+  if (currentEl) currentEl.dataset.val = "0";
   animateStat("goal-current", subs, 1800);
-  document.getElementById("v-subs").dataset.val = "0";
+  const subEl = document.getElementById("v-subs");
+  if (subEl) subEl.dataset.val = "0";
   animateStat("v-subs", subs, 1800);
   replayCounter("v-videos", 1800);
   replayCounter("v-views", 1800);
@@ -926,13 +1137,14 @@ function celebrateGoal(subs){
 /* ---------- Meta line du header ---------- */
 function updateHeaderMeta(subs, videos, views){
   const el = document.getElementById("header-meta");
+  if (!el) return;
   const subsText = typeof subs === "number" ? formatNumber(subs) + " abonnés" : (subs === "Masqué" ? "Abonnés masqués" : "—");
   const videosText = typeof videos === "number" ? formatNumber(videos) + " vidéos" : "—";
   const viewsText = typeof views === "number" ? formatNumber(views) + " vues" : "—";
   el.textContent = subsText + " · " + videosText + " · " + viewsText;
 }
 
-/* ---------- YouTube: stats (toutes les 30 s) ---------- */
+/* ---------- YouTube: stats ---------- */
 async function fetchChannelStats(){
   const note = document.getElementById("stat-note");
   const baseCaveat = "Actualisé toutes les 30 s via l'API publique YouTube — Google met ces chiffres en cache et peut les rafraîchir avec un léger décalage par rapport au compteur temps réel de YouTube Studio (visible par toi seul).";
@@ -940,7 +1152,7 @@ async function fetchChannelStats(){
     animateStat("v-subs","—"); animateStat("v-videos","—"); animateStat("v-views","—");
     updateHeaderMeta("—","—","—");
     updateGoal("—");
-    note.textContent = baseCaveat + " · clé API YouTube non configurée";
+    if (note) note.textContent = baseCaveat + " · clé API YouTube non configurée";
     return;
   }
   try{
@@ -956,14 +1168,14 @@ async function fetchChannelStats(){
     animateStat("v-views", views);
     updateHeaderMeta(subs, videos, views);
     updateGoal(subs);
-    note.textContent = baseCaveat;
+    if (note) note.textContent = baseCaveat;
   }catch(err){
     console.error("Erreur stats YouTube:", err);
-    note.textContent = baseCaveat + " · échec de mise à jour";
+    if (note) note.textContent = baseCaveat + " · échec de mise à jour";
   }
 }
 
-/* ---------- YouTube: à propos + playlist d'uploads (une fois) ---------- */
+/* ---------- YouTube: infos chaîne ---------- */
 async function fetchChannelInfo(){
   if(!YT_API_KEY) return null;
   try{
@@ -973,9 +1185,11 @@ async function fetchChannelInfo(){
     const item = data.items[0];
     uploadsPlaylistId = item.contentDetails.relatedPlaylists.uploads;
     const desc = (item.snippet.description || "").trim();
-    if(desc){
-      document.getElementById("about-text").textContent = desc.length > 320 ? desc.slice(0,320).trim()+"…" : desc;
-      document.getElementById("about-card").style.display = "block";
+    const aboutText = document.getElementById("about-text");
+    const aboutCard = document.getElementById("about-card");
+    if(desc && aboutText && aboutCard){
+      aboutText.textContent = desc.length > 320 ? desc.slice(0,320).trim()+"…" : desc;
+      aboutCard.style.display = "block";
     }
     return uploadsPlaylistId;
   }catch(err){
@@ -984,7 +1198,7 @@ async function fetchChannelInfo(){
   }
 }
 
-/* ---------- YouTube: vues par vidéo (appel groupé) ---------- */
+/* ---------- YouTube: vues par vidéo ---------- */
 async function fetchViewCounts(videoIds){
   if(!videoIds.length) return {};
   try{
@@ -1001,6 +1215,7 @@ async function fetchViewCounts(videoIds){
 }
 
 function renderVideoCards(items, viewMap, container){
+  if (!container) return;
   items.forEach(item=>{
     const s = item.snippet;
     const vid = s.resourceId.videoId;
@@ -1025,7 +1240,7 @@ function renderVideoCards(items, viewMap, container){
     container.appendChild(card);
     attachTilt(card);
     card.addEventListener("click", function(e){
-      if(e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; // laisse ouvrir dans un nouvel onglet si l'utilisateur le demande
+      if(e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       pinnedVideoId = vid;
       activateTab("latest");
@@ -1038,7 +1253,6 @@ function renderVideoCards(items, viewMap, container){
   });
 }
 
-/* ---------- Effet 3D au survol des cartes vidéo ---------- */
 const tiltEnabled = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function attachTilt(card){
   if(!tiltEnabled) return;
@@ -1058,6 +1272,7 @@ function attachTilt(card){
 async function fetchLatestVideos(){
   const grid = document.getElementById("video-grid");
   const loadMoreRow = document.getElementById("load-more-row");
+  if(!grid) return;
   if(!YT_API_KEY){
     grid.innerHTML = '<div class="empty-note">Ajoute ta clé API YouTube dans le fichier du site pour afficher la liste des vidéos.<br><br>' +
       'En attendant → <a href="https://www.youtube.com/@FiryxYT/videos" target="_blank" rel="noopener">voir les vidéos sur YouTube</a></div>';
@@ -1077,7 +1292,7 @@ async function fetchLatestVideos(){
 
     grid.innerHTML = "";
     renderVideoCards(plData.items, viewMap, grid);
-    loadMoreRow.style.display = nextVideosPageToken ? "flex" : "none";
+    if (loadMoreRow) loadMoreRow.style.display = nextVideosPageToken ? "flex" : "none";
   }catch(err){
     console.error("Erreur vidéos YouTube:", err);
     grid.innerHTML = '<div class="empty-note">Impossible de charger les vidéos pour le moment. Vérifie la clé API et son quota.<br><br>' +
@@ -1088,24 +1303,27 @@ async function fetchLatestVideos(){
 async function loadMoreVideos(){
   if(!nextVideosPageToken || !uploadsPlaylistId) return;
   const btn = document.getElementById("load-more-btn");
+  if (!btn) return;
   btn.disabled = true; btn.textContent = "Chargement…";
   try{
     const plRes = await fetch("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=9&pageToken="+nextVideosPageToken+"&playlistId="+uploadsPlaylistId+"&key="+YT_API_KEY);
     const plData = await plRes.json();
     if(plData.error) throw new Error(plData.error.message);
     nextVideosPageToken = plData.nextPageToken || null;
-    const ids = plData.items.map(it=> it.snippet.resourceId.videoId);
+    const ids = plData.items.map(it=> id = it.snippet.resourceId.videoId);
     const viewMap = await fetchViewCounts(ids);
     renderVideoCards(plData.items, viewMap, document.getElementById("video-grid"));
   }catch(err){
     console.error("Erreur chargement vidéos suivantes:", err);
   }
   btn.disabled = false; btn.textContent = "Charger plus de vidéos";
-  document.getElementById("load-more-row").style.display = nextVideosPageToken ? "flex" : "none";
+  const lmRow = document.getElementById("load-more-row");
+  if (lmRow) lmRow.style.display = nextVideosPageToken ? "flex" : "none";
 }
-document.getElementById("load-more-btn").addEventListener("click", loadMoreVideos);
+const lmBtn = document.getElementById("load-more-btn");
+if (lmBtn) lmBtn.addEventListener("click", loadMoreVideos);
 
-/* ---------- Détail vidéo : lecteur + stats + graphiques (réutilisable pour n'importe quelle vidéo) ---------- */
+/* ---------- Détail vidéo ---------- */
 let pinnedVideoId = null;
 let lastRenderedDetailId = null;
 
@@ -1133,6 +1351,7 @@ function recordViewHistory(vid, views){
 
 function renderSparkline(hist){
   const svg = document.getElementById("views-sparkline");
+  if (!svg) return;
   if(hist.length < 2){
     svg.innerHTML = '<text x="10" y="34" fill="var(--text-dim)" font-size="11">Reviens plus tard pour voir la courbe se dessiner.</text>';
     return;
@@ -1153,11 +1372,17 @@ function renderSparkline(hist){
 
 function renderEngagementChart(views, likes, comments){
   const likePct = views > 0 ? Math.min(100, (likes/views)*100) : 0;
-  const commentPct = views > 0 ? Math.min(100, (comments/views)*100*5) : 0; // x5 pour rester lisible (les commentaires sont toujours rares)
-  document.getElementById("eng-likes-fill").style.width = Math.max(likePct, likes>0?2:0) + "%";
-  document.getElementById("eng-likes-pct").textContent = views>0 ? ((likes/views)*100).toFixed(1)+"%" : "—";
-  document.getElementById("eng-comments-fill").style.width = Math.max(commentPct, comments>0?2:0) + "%";
-  document.getElementById("eng-comments-pct").textContent = views>0 ? ((comments/views)*100).toFixed(2)+"%" : "—";
+  const commentPct = views > 0 ? Math.min(100, (comments/views)*100*5) : 0;
+  
+  const likeFill = document.getElementById("eng-likes-fill");
+  const commentFill = document.getElementById("eng-comments-fill");
+  const likePctText = document.getElementById("eng-likes-pct");
+  const commentPctText = document.getElementById("eng-comments-pct");
+
+  if (likeFill) likeFill.style.width = Math.max(likePct, likes>0?2:0) + "%";
+  if (likePctText) likePctText.textContent = views>0 ? ((likes/views)*100).toFixed(1)+"%" : "—";
+  if (commentFill) commentFill.style.width = Math.max(commentPct, comments>0?2:0) + "%";
+  if (commentPctText) commentPctText.textContent = views>0 ? ((comments/views)*100).toFixed(2)+"%" : "—";
 }
 
 async function renderVideoDetail(vid, isLatest){
@@ -1173,52 +1398,69 @@ async function renderVideoDetail(vid, isLatest){
       updateLiveBanner();
     }
 
-    if(vid !== lastRenderedDetailId){
+    const playerEl = document.getElementById("latest-player");
+    if(vid !== lastRenderedDetailId && playerEl){
       lastRenderedDetailId = vid;
-      document.getElementById("latest-player").innerHTML =
+      playerEl.innerHTML =
         '<iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+vid+'" title="'+v.snippet.title.replace(/"/g,"&quot;")+'" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
     }
     const ctx = document.getElementById("latest-context");
-    ctx.innerHTML = isLatest
-      ? "Dernière vidéo publiée"
-      : 'Vidéo sélectionnée · <a href="#" id="back-to-latest">voir la dernière vidéo →</a>';
-    if(!isLatest){
-      document.getElementById("back-to-latest").addEventListener("click", function(e){
-        e.preventDefault();
-        pinnedVideoId = null;
-        checkYouTubeLiveStatus();
-      });
+    if (ctx) {
+      ctx.innerHTML = isLatest
+        ? "Dernière vidéo publiée"
+        : 'Vidéo sélectionnée · <a href="#" id="back-to-latest">voir la dernière vidéo →</a>';
+      if(!isLatest){
+        const backBtn = document.getElementById("back-to-latest");
+        if (backBtn) {
+          backBtn.addEventListener("click", function(e){
+            e.preventDefault();
+            pinnedVideoId = null;
+            checkYouTubeLiveStatus();
+          });
+        }
+      }
     }
-    document.getElementById("latest-title").textContent = v.snippet.title;
-    document.getElementById("latest-date").textContent =
-      "Publiée le " + new Date(v.snippet.publishedAt).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
+    
+    const titleEl = document.getElementById("latest-title");
+    const dateEl = document.getElementById("latest-date");
+    const descEl = document.getElementById("latest-desc");
+    const linkEl = document.getElementById("latest-link");
+
+    if (titleEl) titleEl.textContent = v.snippet.title;
+    if (dateEl) {
+      dateEl.textContent = "Publiée le " + new Date(v.snippet.publishedAt).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
+    }
+    
     const views = parseInt(v.statistics.viewCount || 0, 10);
     const likes = parseInt(v.statistics.likeCount || 0, 10);
     const comments = parseInt(v.statistics.commentCount || 0, 10);
+    
     animateStat("latest-views", views, 1200);
     animateStat("latest-likes", likes, 1200);
     animateStat("latest-comments", comments, 1200);
     renderEngagementChart(views, likes, comments);
     renderSparkline(recordViewHistory(vid, views));
+    
     const desc = (v.snippet.description || "").trim();
-    document.getElementById("latest-desc").textContent = desc.length > 260 ? desc.slice(0,260).trim()+"…" : desc;
-    document.getElementById("latest-link").href = "https://www.youtube.com/watch?v=" + vid;
+    if (descEl) descEl.textContent = desc.length > 260 ? desc.slice(0,260).trim()+"…" : desc;
+    if (linkEl) linkEl.href = "https://www.youtube.com/watch?v=" + vid;
   }catch(err){
     console.error("Erreur détail vidéo:", err);
-    document.getElementById("latest-title").textContent = "Impossible de charger cette vidéo pour le moment.";
+    const titleEl = document.getElementById("latest-title");
+    if (titleEl) titleEl.textContent = "Impossible de charger cette vidéo pour le moment.";
   }
 }
 
 async function checkYouTubeLiveStatus(){
   if(!YT_API_KEY){
-    document.getElementById("latest-title").textContent = "Clé API YouTube non configurée.";
+    const titleEl = document.getElementById("latest-title");
+    if (titleEl) titleEl.textContent = "Clé API YouTube non configurée.";
     return;
   }
   const trueLatestId = await getTrueLatestId();
   if(!trueLatestId) return;
   if(!pinnedVideoId) await renderVideoDetail(trueLatestId, true);
   else{
-    // toujours vérifier le direct sur la vraie dernière vidéo, même si une autre est épinglée
     try{
       const vRes = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet&id="+trueLatestId+"&key="+YT_API_KEY);
       const vData = await vRes.json();
@@ -1232,7 +1474,7 @@ async function checkYouTubeLiveStatus(){
   }
 }
 
-/* ---------- Twitch embed (lecteur + chat) ---------- */
+/* ---------- Twitch embed ---------- */
 let twitchLoaded = false;
 function initTwitch(){
   if(twitchLoaded) return;
@@ -1260,12 +1502,13 @@ function initTwitch(){
 
   const chatSrc = "https://www.twitch.tv/embed/"+TWITCH_CHANNEL+"/chat?parent="+parents.join("&parent=")+"&darkpopout";
   document.getElementById("twitch-chat-wrap").innerHTML =
-    '<iframe src="'+chatSrc+'" title="Chat Twitch"></iframe>';
+    '<iframe src="' + chatSrc + '" title="Chat Twitch"></iframe>';
 }
 
 /* ---------- Discord ---------- */
 async function loadDiscord(){
   const el = document.getElementById("discord-count");
+  if (!el) return;
   try{
     const res = await fetch("https://discord.com/api/v10/invites/"+DISCORD_INVITE_CODE+"?with_counts=true");
     if(!res.ok) throw new Error("invite lookup failed");
@@ -1299,7 +1542,14 @@ function renderBanner(){
   }
   html += '<button class="b-close" aria-label="Fermer">×</button>';
   bar.innerHTML = html;
-  document.body.insertBefore(bar, document.getElementById("live-notify-banner").nextSibling);
+  
+  const notify = document.getElementById("live-notify-banner");
+  if (notify) {
+    document.body.insertBefore(bar, notify.nextSibling);
+  } else {
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  
   bar.querySelector(".b-close").addEventListener("click", function(){
     sessionStorage.setItem(key, "1"); bar.remove();
   });
@@ -1311,27 +1561,48 @@ const adminOverlay = document.getElementById("admin-overlay");
 const pwStep = document.getElementById("admin-pw-step");
 const formStep = document.getElementById("admin-form-step");
 
-adminFab.addEventListener("click", ()=> adminOverlay.classList.add("open"));
-document.getElementById("admin-close").addEventListener("click", closeAdmin);
-adminOverlay.addEventListener("click", (e)=>{ if(e.target === adminOverlay) closeAdmin(); });
-function closeAdmin(){
-  adminOverlay.classList.remove("open");
-  pwStep.style.display = "block"; formStep.style.display = "none";
-  document.getElementById("admin-pw-input").value = "";
-  document.getElementById("admin-pw-error").textContent = "";
+if (adminFab) {
+  adminFab.addEventListener("click", ()=> {
+    if (adminOverlay) adminOverlay.classList.add("open");
+  });
 }
-document.getElementById("admin-pw-submit").addEventListener("click", function(){
-  const val = document.getElementById("admin-pw-input").value;
-  if(val === ADMIN_PASSWORD){
-    pwStep.style.display = "none"; formStep.style.display = "block";
-    prefillAdminForm();
-  }else{
-    document.getElementById("admin-pw-error").textContent = "Mot de passe incorrect.";
-  }
-});
-document.getElementById("admin-pw-input").addEventListener("keydown", (e)=>{
-  if(e.key === "Enter") document.getElementById("admin-pw-submit").click();
-});
+const adminCloseBtn = document.getElementById("admin-close");
+if (adminCloseBtn) {
+  adminCloseBtn.addEventListener("click", closeAdmin);
+}
+if (adminOverlay) {
+  adminOverlay.addEventListener("click", (e)=>{ if(e.target === adminOverlay) closeAdmin(); });
+}
+function closeAdmin(){
+  if (adminOverlay) adminOverlay.classList.remove("open");
+  if (pwStep) pwStep.style.display = "block";
+  if (formStep) formStep.style.display = "none";
+  const pwInput = document.getElementById("admin-pw-input");
+  const pwError = document.getElementById("admin-pw-error");
+  if (pwInput) pwInput.value = "";
+  if (pwError) pwError.textContent = "";
+}
+
+const pwSubmitBtn = document.getElementById("admin-pw-submit");
+if (pwSubmitBtn) {
+  pwSubmitBtn.addEventListener("click", function(){
+    const val = document.getElementById("admin-pw-input").value;
+    if(val === ADMIN_PASSWORD){
+      if (pwStep) pwStep.style.display = "none";
+      if (formStep) formStep.style.display = "block";
+      prefillAdminForm();
+    }else{
+      const pwError = document.getElementById("admin-pw-error");
+      if (pwError) pwError.textContent = "Mot de passe incorrect.";
+    }
+  });
+}
+const pwInputEl = document.getElementById("admin-pw-input");
+if (pwInputEl) {
+  pwInputEl.addEventListener("keydown", (e)=>{
+    if(e.key === "Enter" && pwSubmitBtn) pwSubmitBtn.click();
+  });
+}
 
 function prefillAdminForm(){
   const s = getSettings();
@@ -1349,14 +1620,45 @@ function prefillAdminForm(){
   document.getElementById("show-goal-toggle").checked = s.showGoal !== false;
   document.getElementById("show-discord-toggle").checked = s.showDiscord !== false;
   document.getElementById("admin-form-error").textContent = "";
+  
   const gh = JSON.parse(localStorage.getItem("firyx_gh_config") || "{}");
   document.getElementById("gh-owner").value = gh.owner || "";
   document.getElementById("gh-repo").value = gh.repo || "";
   document.getElementById("gh-branch").value = gh.branch || "main";
+
+  updateGeneratedObsUrl();
 }
-document.getElementById("b-btn-toggle").addEventListener("change", function(){
-  document.getElementById("b-btn-fields").style.display = this.checked ? "block" : "none";
-});
+
+const bToggle = document.getElementById("b-btn-toggle");
+if (bToggle) {
+  bToggle.addEventListener("change", function(){
+    document.getElementById("b-btn-fields").style.display = this.checked ? "block" : "none";
+  });
+}
+
+// Liaison des événements de changement du générateur d'overlay OBS
+document.getElementById("obs-type-select").addEventListener("change", updateGeneratedObsUrl);
+document.getElementById("obs-confetti-input").addEventListener("input", updateGeneratedObsUrl);
+document.getElementById("obs-scale-input").addEventListener("input", updateGeneratedObsUrl);
+
+const obsCopyBtn = document.getElementById("obs-copy-btn");
+if (obsCopyBtn) {
+  obsCopyBtn.addEventListener("click", function() {
+    const input = document.getElementById("obs-url-output");
+    input.select();
+    input.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(input.value).then(() => {
+      const msg = document.getElementById("obs-copy-msg");
+      msg.textContent = "Lien copié ! Collez-le dans une Source Navigateur OBS.";
+      msg.style.color = "var(--gold)";
+      setTimeout(() => { msg.textContent = ""; }, 4000);
+    }).catch(() => {
+      const msg = document.getElementById("obs-copy-msg");
+      msg.textContent = "Sélectionnez le texte et copiez-le manuellement.";
+      msg.style.color = "var(--red)";
+    });
+  });
+}
 
 function readAllSettingsFromForm(){
   const withBtn = document.getElementById("b-btn-toggle").checked;
@@ -1378,73 +1680,90 @@ function readAllSettingsFromForm(){
   };
 }
 
-document.getElementById("admin-save").addEventListener("click", function(){
-  const settings = readAllSettingsFromForm();
-  localStorage.setItem("firyx_local_settings", JSON.stringify(settings));
-  applySettings();
-  const subsVal = document.getElementById("v-subs").dataset.val;
-  updateGoal(subsVal ? parseInt(subsVal,10) : "—");
-  const msg = document.getElementById("admin-form-error");
-  msg.className = "msg";
-  msg.textContent = "Aperçu enregistré — visible uniquement sur ce navigateur. Utilise « Publier pour tout le monde » ci-dessous pour le rendre public.";
-});
+const adminSaveBtn = document.getElementById("admin-save");
+if (adminSaveBtn) {
+  adminSaveBtn.addEventListener("click", function(){
+    const settings = readAllSettingsFromForm();
+    localStorage.setItem("firyx_local_settings", JSON.stringify(settings));
+    applySettings();
+    const subsVal = document.getElementById("v-subs").dataset.val;
+    updateGoal(subsVal ? parseInt(subsVal,10) : "—");
+    const msg = document.getElementById("admin-form-error");
+    if (msg) {
+      msg.className = "msg";
+      msg.textContent = "Aperçu enregistré — visible uniquement sur ce navigateur. Utilise « Publier pour tout le monde » ci-dessous pour le rendre public.";
+    }
+  });
+}
 
-document.getElementById("admin-remove").addEventListener("click", function(){
-  const settings = readAllSettingsFromForm();
-  settings.banner = { active:false, title:"", subtitle:"", buttonText:"", buttonLink:"" };
-  localStorage.setItem("firyx_local_settings", JSON.stringify(settings));
-  document.getElementById("b-title-input").value = "";
-  document.getElementById("b-subtitle-input").value = "";
-  document.getElementById("b-btn-toggle").checked = false;
-  document.getElementById("b-btn-fields").style.display = "none";
-  applySettings();
-  document.getElementById("admin-form-error").className = "msg";
-  document.getElementById("admin-form-error").textContent = "Bannière supprimée de l'aperçu local.";
-});
+const adminRemoveBtn = document.getElementById("admin-remove");
+if (adminRemoveBtn) {
+  adminRemoveBtn.addEventListener("click", function(){
+    const settings = readAllSettingsFromForm();
+    settings.banner = { active:false, title:"", subtitle:"", buttonText:"", buttonLink:"" };
+    localStorage.setItem("firyx_local_settings", JSON.stringify(settings));
+    document.getElementById("b-title-input").value = "";
+    document.getElementById("b-subtitle-input").value = "";
+    document.getElementById("b-btn-toggle").checked = false;
+    document.getElementById("b-btn-fields").style.display = "none";
+    applySettings();
+    const msg = document.getElementById("admin-form-error");
+    if (msg) {
+      msg.className = "msg";
+      msg.textContent = "Bannière supprimée de l'aperçu local.";
+    }
+  });
+}
 
-/* ---------- Publication réelle pour tous les visiteurs (GitHub Pages) ---------- */
-document.getElementById("admin-publish").addEventListener("click", async function(){
-  const settings = readAllSettingsFromForm();
-  const owner = document.getElementById("gh-owner").value.trim();
-  const repo = document.getElementById("gh-repo").value.trim();
-  const branch = document.getElementById("gh-branch").value.trim() || "main";
-  const token = document.getElementById("gh-token").value.trim();
-  const msg = document.getElementById("admin-form-error");
-  msg.className = "msg";
-  if(!owner || !repo || !token){
-    msg.className = "msg error";
-    msg.textContent = "Renseigne le propriétaire, le dépôt et le token GitHub pour publier.";
-    return;
-  }
-  localStorage.setItem("firyx_gh_config", JSON.stringify({ owner, repo, branch }));
-  const btn = this;
-  btn.disabled = true; btn.textContent = "Publication…";
-  try{
-    const apiUrl = "https://api.github.com/repos/"+owner+"/"+repo+"/contents/config.json";
-    const headers = { "Authorization": "Bearer "+token, "Accept": "application/vnd.github+json" };
-    let sha = null;
-    const getRes = await fetch(apiUrl+"?ref="+encodeURIComponent(branch), { headers });
-    if(getRes.ok){ const cur = await getRes.json(); sha = cur.sha; }
-    else if(getRes.status !== 404){ throw new Error("Lecture du fichier impossible ("+getRes.status+")"); }
+/* ---------- Publication réelle ---------- */
+const adminPublishBtn = document.getElementById("admin-publish");
+if (adminPublishBtn) {
+  adminPublishBtn.addEventListener("click", async function(){
+    const settings = readAllSettingsFromForm();
+    const owner = document.getElementById("gh-owner").value.trim();
+    const repo = document.getElementById("gh-repo").value.trim();
+    const branch = document.getElementById("gh-branch").value.trim() || "main";
+    const token = document.getElementById("gh-token").value.trim();
+    const msg = document.getElementById("admin-form-error");
+    if (msg) msg.className = "msg";
+    
+    if(!owner || !repo || !token){
+      if (msg) {
+        msg.className = "msg error";
+        msg.textContent = "Renseigne le propriétaire, le dépôt et le token GitHub pour publier.";
+      }
+      return;
+    }
+    localStorage.setItem("firyx_gh_config", JSON.stringify({ owner, repo, branch }));
+    const btn = this;
+    btn.disabled = true; btn.textContent = "Publication…";
+    try{
+      const apiUrl = "https://api.github.com/repos/"+owner+"/"+repo+"/contents/config.json";
+      const headers = { "Authorization": "Bearer "+token, "Accept": "application/vnd.github+json" };
+      let sha = null;
+      const getRes = await fetch(apiUrl+"?ref="+encodeURIComponent(branch), { headers });
+      if(getRes.ok){ const cur = await getRes.json(); sha = cur.sha; }
+      else if(getRes.status !== 404){ throw new Error("Lecture du fichier impossible ("+getRes.status+")"); }
 
-    const jsonStr = JSON.stringify(settings, null, 2);
-    const contentB64 = btoa(unescape(encodeURIComponent(jsonStr)));
-    const body = { message: "Mise à jour des réglages du site (panneau admin)", content: contentB64, branch: branch };
-    if(sha) body.sha = sha;
-    const putRes = await fetch(apiUrl, { method:"PUT", headers: Object.assign({"Content-Type":"application/json"}, headers), body: JSON.stringify(body) });
-    const putData = await putRes.json();
-    if(!putRes.ok) throw new Error(putData.message || ("Échec de publication ("+putRes.status+")"));
+      const jsonStr = JSON.stringify(settings, null, 2);
+      const contentB64 = btoa(unescape(encodeURIComponent(jsonStr)));
+      const body = { message: "Mise à jour des réglages du site (panneau admin)", content: contentB64, branch: branch };
+      if(sha) body.sha = sha;
+      const putRes = await fetch(apiUrl, { method:"PUT", headers: Object.assign({"Content-Type":"application/json"}, headers), body: JSON.stringify(body) });
+      const putData = await putRes.json();
+      if(!putRes.ok) throw new Error(putData.message || ("Échec de publication ("+putRes.status+")"));
 
-    document.getElementById("gh-token").value = "";
-    msg.className = "msg";
-    msg.textContent = "Publié ! Visible par tous les visiteurs dans quelques secondes à ~1 minute, le temps que GitHub Pages republie config.json.";
-  }catch(err){
-    console.error("Erreur publication GitHub:", err);
-    msg.className = "msg error";
-    msg.textContent = "Échec : " + err.message;
-  }
-  btn.disabled = false; btn.textContent = "Publier pour tout le monde";
-});
+      document.getElementById("gh-token").value = "";
+      msg.className = "msg";
+      msg.textContent = "Publié ! Visible par tous les visiteurs dans quelques secondes à ~1 minute, le temps que GitHub Pages republie config.json.";
+    }catch(err){
+      console.error("Erreur publication GitHub:", err);
+      msg.className = "msg error";
+      msg.textContent = "Échec : " + err.message;
+    }
+    btn.disabled = false; btn.textContent = "Publier pour tout le monde";
+  });
+}
 
 /* ---------- Démarrage ---------- */
 loadRemoteConfig().then(applySettings);
